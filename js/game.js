@@ -1127,7 +1127,11 @@
       );
 
       this.drawGrid(ctx);
+      this.drawServerRoomEnv(ctx);
+      this.drawCircuitTraces(ctx);
+      this.drawHologramCore(ctx);
       this.drawAmbientDots(ctx);
+      this.drawNodeGlows(ctx);
       this.drawPaths(ctx);
       this.drawSynergyLines(ctx);
       this.drawPads(ctx);
@@ -1174,6 +1178,162 @@
         ctx.lineTo(WORLD_W, y);
       }
       ctx.stroke();
+      ctx.restore();
+    }
+
+    drawServerRoomEnv(ctx) {
+      ctx.save();
+
+      // Atmospheric volumetric light shafts from top-center
+      const shaftGrad = ctx.createLinearGradient(WORLD_W * 0.5, 0, WORLD_W * 0.5, WORLD_H);
+      shaftGrad.addColorStop(0, 'rgba(34, 211, 238, 0.09)');
+      shaftGrad.addColorStop(0.55, 'rgba(14, 116, 144, 0.025)');
+      shaftGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = shaftGrad;
+      ctx.beginPath();
+      ctx.moveTo(WORLD_W * 0.28, 0);
+      ctx.lineTo(WORLD_W * 0.72, 0);
+      ctx.lineTo(WORLD_W * 0.92, WORLD_H);
+      ctx.lineTo(WORLD_W * 0.08, WORLD_H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left & right background glowing server room rack silhouettes
+      const drawRackColumn = (x, width, side) => {
+        ctx.fillStyle = 'rgba(6, 12, 24, 0.78)';
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.14)';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(x, 76, width, WORLD_H - 152);
+        ctx.strokeRect(x, 76, width, WORLD_H - 152);
+
+        const rackCount = 12;
+        const unitH = (WORLD_H - 176) / rackCount;
+        for (let i = 0; i < rackCount; i++) {
+          const uy = 88 + i * unitH;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+          ctx.fillRect(x + 6, uy, width - 12, unitH - 6);
+
+          // Subtle status LEDs
+          for (let j = 0; j < 3; j++) {
+            const phase = this.time * (1.8 + (i % 4) * 0.5) + i * 1.3 + j * 2.1 + side;
+            const on = Math.sin(phase) > 0.1;
+            if (!on) continue;
+            ctx.fillStyle = (i + j) % 5 === 0
+              ? 'rgba(52, 211, 153, 0.65)'
+              : (i + j) % 7 === 0
+                ? 'rgba(251, 191, 36, 0.5)'
+                : 'rgba(34, 211, 238, 0.55)';
+            ctx.beginPath();
+            ctx.arc(x + 12 + j * 8, uy + (unitH - 6) * 0.5, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Ventilation bar
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+          ctx.fillRect(x + width - 22, uy + (unitH - 6) * 0.5 - 1, 12, 2);
+        }
+      };
+
+      drawRackColumn(12, 46, 0);
+      drawRackColumn(WORLD_W - 58, 46, 3.14);
+
+      // Subtle glowing horizontal data streams along top & bottom edges
+      const sweepX = (this.time * 180) % (WORLD_W + 260) - 130;
+      const topStream = ctx.createLinearGradient(sweepX - 120, 0, sweepX + 120, 0);
+      topStream.addColorStop(0, 'rgba(34, 211, 238, 0)');
+      topStream.addColorStop(0.5, 'rgba(34, 211, 238, 0.35)');
+      topStream.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = topStream;
+      ctx.fillRect(0, 74, WORLD_W, 1.5);
+      ctx.fillRect(0, WORLD_H - 96, WORLD_W, 1.5);
+
+      ctx.restore();
+    }
+
+    drawCircuitTraces(ctx) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(20, 184, 166, 0.09)';
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+      ctx.lineWidth = 1.25;
+
+      const traces = [
+        [[110, 110], [210, 110], [250, 150], [380, 150]],
+        [[1160, 115], [1040, 115], [990, 165], [880, 165]],
+        [[120, 585], [260, 585], [305, 540], [450, 540]],
+        [[1140, 590], [1010, 590], [960, 540], [820, 540]],
+        [[480, 105], [560, 105], [590, 135]],
+        [[790, 600], [710, 600], [670, 560]]
+      ];
+
+      for (const pts of traces) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(pts[i][0], pts[i][1]);
+        }
+        ctx.stroke();
+
+        const end = pts[pts.length - 1];
+        ctx.beginPath();
+        ctx.arc(end[0], end[1], 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawHologramCore(ctx) {
+      ctx.save();
+      const cx = WORLD_W * 0.5;
+      const cy = WORLD_H * 0.49;
+
+      // Rotating outer dashed ring
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(this.time * 0.14);
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([18, 22]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 210, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Counter-rotating inner ring
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-this.time * 0.22);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.07)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([8, 16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 145, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    drawNodeGlows(ctx) {
+      ctx.save();
+      for (const g of this.map.gates) {
+        const grad = ctx.createRadialGradient(g.x, g.y, 4, g.x, g.y, 76);
+        grad.addColorStop(0, 'rgba(244, 63, 94, 0.22)');
+        grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, 76, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const s of this.servers) {
+        if (!s.alive) continue;
+        const grad = ctx.createRadialGradient(s.x, s.y, 8, s.x, s.y, 88);
+        grad.addColorStop(0, s.lockTimer > 0 ? 'rgba(234, 179, 8, 0.22)' : 'rgba(52, 211, 153, 0.2)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 88, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
