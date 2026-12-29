@@ -270,8 +270,21 @@
             this.selectedDefense = pad.defense;
             this.emitState();
           } else {
-            this.selectedBuild = null;
-            this.emitState();
+            // Allow clicking directly on a server to allocate the resource to its nearest open pad
+            const srv = this.findNearestServer(pt.x, pt.y, 44);
+            if (srv && srv.alive) {
+              const bestOpen = this.findNearestOpenPad(srv.x, srv.y);
+              if (bestOpen) {
+                this.placeDefense(bestOpen, this.selectedBuild);
+                this.addFloater(srv.x, srv.y - 38, `ASSIGNED → ${srv.label}`, '#34d399', 1.0);
+              } else {
+                SFX.error();
+                this.addFloater(srv.x, srv.y - 38, 'NO OPEN PADS', '#fbbf24', 1.0);
+              }
+            } else {
+              this.selectedBuild = null;
+              this.emitState();
+            }
           }
           return;
         }
@@ -308,6 +321,33 @@
       let best = null;
       let bestD = maxDist;
       for (const pad of this.pads) {
+        const d = Math.hypot(pad.x - x, pad.y - y);
+        if (d < bestD) {
+          bestD = d;
+          best = pad;
+        }
+      }
+      return best;
+    }
+
+    findNearestServer(x, y, maxDist) {
+      let best = null;
+      let bestD = maxDist;
+      for (const srv of this.servers) {
+        const d = Math.hypot(srv.x - x, srv.y - y);
+        if (d < bestD) {
+          bestD = d;
+          best = srv;
+        }
+      }
+      return best;
+    }
+
+    findNearestOpenPad(x, y) {
+      let best = null;
+      let bestD = Infinity;
+      for (const pad of this.pads) {
+        if (pad.defense) continue;
         const d = Math.hypot(pad.x - x, pad.y - y);
         if (d < bestD) {
           bestD = d;

@@ -286,7 +286,7 @@
       } else if (state.selectedBuild) {
         const name = DEFENSE_TYPES[state.selectedBuild].name;
         targetingHint.classList.remove('hidden');
-        targetingHintText.textContent = `Click a glowing hex pad to deploy ${name} · Right-click or Esc to cancel`;
+        targetingHintText.textContent = `Click a hex pad or a server to assign ${name} · Right-click or Esc to cancel`;
       } else {
         targetingHint.classList.add('hidden');
       }
