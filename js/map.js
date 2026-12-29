@@ -8,6 +8,61 @@
   // Safe inner bounds keep nodes clear of the top bar (y < 86) and bottom dock (y > 602)
   const MAPS = [
     {
+      id: 'lvl01',
+      code: 'LVL-01',
+      name: 'Training Grid',
+      difficulty: 'BEGINNER',
+      difficultyClass: 'diff-easy',
+      difficultyScale: 0.72,
+      desc: 'Simple two-step layout with basic obstacles. Learn to clear hazards, move the Defender, and place Firewalls.',
+      startingCredits: 220,
+      maxSlots: 8,
+      gates: [
+        { id: 'A', label: 'STEP-1A', x: 96, y: 245 },
+        { id: 'B', label: 'STEP-1B', x: 96, y: 445 }
+      ],
+      servers: [
+        { id: 'web', label: 'WEB-01', x: 1120, y: 245, maxHp: 130 },
+        { id: 'auth', label: 'AUTH-01', x: 1120, y: 445, maxHp: 130 }
+      ],
+      paths: [
+        {
+          id: 'p0',
+          gateId: 'A',
+          serverId: 'web',
+          points: [
+            { x: 96, y: 245 },
+            { x: 380, y: 245 },
+            { x: 640, y: 245 },
+            { x: 900, y: 245 },
+            { x: 1120, y: 245 }
+          ]
+        },
+        {
+          id: 'p1',
+          gateId: 'B',
+          serverId: 'auth',
+          points: [
+            { x: 96, y: 445 },
+            { x: 380, y: 445 },
+            { x: 640, y: 445 },
+            { x: 900, y: 445 },
+            { x: 1120, y: 445 }
+          ]
+        }
+      ],
+      pads: [
+        { x: 310, y: 175 },
+        { x: 310, y: 515 },
+        { x: 540, y: 345 },
+        { x: 740, y: 175 },
+        { x: 740, y: 515 },
+        { x: 940, y: 175 },
+        { x: 940, y: 345 },
+        { x: 940, y: 515 }
+      ]
+    },
+    {
       id: 'edge01',
       code: 'EDGE-01',
       name: 'DMZ Perimeter',
