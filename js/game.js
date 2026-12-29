@@ -860,6 +860,13 @@
       requestAnimationFrame((t) => this.loop(t));
     }
 
+    circlesCollide(ax, ay, ar, bx, by, br) {
+      const dx = ax - bx;
+      const dy = ay - by;
+      const sum = ar + br;
+      return dx * dx + dy * dy <= sum * sum;
+    }
+
     updateSimulation(dt) {
       // Regenerate emergency energy
       this.energy = Math.min(this.maxEnergy, this.energy + dt * 3.8);
@@ -1155,6 +1162,32 @@
 
         if (t.dist >= t.path.sampled.totalLength - 8) {
           this.handleServerBreach(t);
+          continue;
+        }
+
+        // Explicit collision detection: Threat <-> Security Barriers
+        let destroyed = false;
+        for (const def of this.defenses) {
+          if (def.type !== 'firewall' && def.type !== 'ratelimiter' && def.type !== 'honeypot') continue;
+          if (this.circlesCollide(t.x, t.y, t.radius, def.x, def.y, 24)) {
+            this.spawnParticles(t.x, t.y, DEFENSE_TYPES[def.type].color, 5, 80);
+            t.dist = Math.max(0, t.dist - 12);
+            this.damageThreat(t, 12, def);
+            if (t.hp <= 0) {
+              destroyed = true;
+              break;
+            }
+          }
+        }
+        if (destroyed) continue;
+
+        // Explicit collision detection: Threat <-> Core Servers
+        for (const srv of this.servers) {
+          if (!srv.alive) continue;
+          if (this.circlesCollide(t.x, t.y, t.radius, srv.x, srv.y, 30)) {
+            this.handleServerBreach(t);
+            break;
+          }
         }
       }
 
