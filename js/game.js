@@ -1206,8 +1206,10 @@
       }
 
       // Update moving dynamic hazards (patrolling Rogue Scanner Drones)
-      if (this.waveActive && this.hazards.length < Math.min(2, Math.max(1, Math.floor(this.waveNum / 2)))) {
-        const patrolX = this.hazards.length % 2 === 0 ? 480 : 820;
+      const maxHazards = this.mapIndex >= 1 ? Math.min(3, Math.max(2, Math.floor(this.waveNum / 2) + 1)) : 1;
+      if (this.waveActive && this.hazards.length < maxHazards) {
+        const patrolXs = [420, 640, 860];
+        const patrolX = patrolXs[this.hazards.length % patrolXs.length];
         this.hazards.push({
           id: Date.now() + Math.random(),
           x: patrolX,

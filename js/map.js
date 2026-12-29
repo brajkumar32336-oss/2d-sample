@@ -65,14 +65,15 @@
     },
     {
       id: 'edge01',
-      code: 'EDGE-01',
+      code: 'LVL-02',
       name: 'DMZ Perimeter',
-      difficulty: 'STANDARD',
-      difficultyClass: 'diff-easy',
-      difficultyScale: 0.92,
-      desc: 'Dual ingress gateways branching toward 5 core servers. Ideal choke points for layered firewall defense.',
-      startingCredits: 250,
-      maxSlots: 12,
+      difficulty: 'ELEVATED',
+      difficultyClass: 'diff-med',
+      difficultyScale: 1.15,
+      desc: 'Level 2: Dual ingress gateways branching toward 5 core servers with faster waves and patrolling drones.',
+      startingCredits: 235,
+      maxSlots: 10,
+      maxWaves: 6,
       gates: [
         { id: 'A', label: 'INGRESS-A', x: 78, y: 225 },
         { id: 'B', label: 'INGRESS-B', x: 78, y: 470 }
