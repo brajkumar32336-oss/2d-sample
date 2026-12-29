@@ -14,17 +14,19 @@
       difficulty: 'STANDARD',
       difficultyClass: 'diff-easy',
       difficultyScale: 0.92,
-      desc: 'Dual ingress gateways branching toward 3 core servers. Ideal choke points for layered firewall defense.',
-      startingCredits: 230,
-      maxSlots: 10,
+      desc: 'Dual ingress gateways branching toward 5 core servers. Ideal choke points for layered firewall defense.',
+      startingCredits: 250,
+      maxSlots: 12,
       gates: [
         { id: 'A', label: 'INGRESS-A', x: 78, y: 225 },
         { id: 'B', label: 'INGRESS-B', x: 78, y: 470 }
       ],
       servers: [
-        { id: 'web', label: 'WEB-01', x: 1140, y: 185, maxHp: 120 },
-        { id: 'auth', label: 'AUTH-01', x: 1160, y: 345, maxHp: 135 },
-        { id: 'db', label: 'DATA-01', x: 1140, y: 505, maxHp: 130 }
+        { id: 'web', label: 'WEB-01', x: 1140, y: 140, maxHp: 115 },
+        { id: 'api', label: 'API-01', x: 1155, y: 242, maxHp: 120 },
+        { id: 'auth', label: 'AUTH-01', x: 1165, y: 345, maxHp: 135 },
+        { id: 'db', label: 'DATA-01', x: 1155, y: 448, maxHp: 125 },
+        { id: 'vault', label: 'VAULT-01', x: 1140, y: 550, maxHp: 140 }
       ],
       // Each path connects a gate to a server through smooth control waypoints
       paths: [
@@ -35,14 +37,27 @@
           points: [
             { x: 78, y: 225 },
             { x: 255, y: 225 },
-            { x: 430, y: 175 },
-            { x: 640, y: 180 },
-            { x: 860, y: 185 },
-            { x: 1140, y: 185 }
+            { x: 430, y: 165 },
+            { x: 640, y: 150 },
+            { x: 860, y: 142 },
+            { x: 1140, y: 140 }
           ]
         },
         {
           id: 'p1',
+          gateId: 'A',
+          serverId: 'api',
+          points: [
+            { x: 78, y: 225 },
+            { x: 255, y: 225 },
+            { x: 430, y: 240 },
+            { x: 650, y: 242 },
+            { x: 890, y: 242 },
+            { x: 1155, y: 242 }
+          ]
+        },
+        {
+          id: 'p2',
           gateId: 'A',
           serverId: 'auth',
           points: [
@@ -51,11 +66,11 @@
             { x: 430, y: 315 },
             { x: 640, y: 345 },
             { x: 890, y: 345 },
-            { x: 1160, y: 345 }
+            { x: 1165, y: 345 }
           ]
         },
         {
-          id: 'p2',
+          id: 'p3',
           gateId: 'B',
           serverId: 'auth',
           points: [
@@ -64,20 +79,33 @@
             { x: 430, y: 375 },
             { x: 640, y: 345 },
             { x: 890, y: 345 },
-            { x: 1160, y: 345 }
+            { x: 1165, y: 345 }
           ]
         },
         {
-          id: 'p3',
+          id: 'p4',
           gateId: 'B',
           serverId: 'db',
           points: [
             { x: 78, y: 470 },
             { x: 255, y: 470 },
-            { x: 430, y: 525 },
-            { x: 640, y: 515 },
-            { x: 870, y: 505 },
-            { x: 1140, y: 505 }
+            { x: 430, y: 455 },
+            { x: 650, y: 450 },
+            { x: 890, y: 448 },
+            { x: 1155, y: 448 }
+          ]
+        },
+        {
+          id: 'p5',
+          gateId: 'B',
+          serverId: 'vault',
+          points: [
+            { x: 78, y: 470 },
+            { x: 255, y: 470 },
+            { x: 430, y: 530 },
+            { x: 640, y: 542 },
+            { x: 870, y: 548 },
+            { x: 1140, y: 550 }
           ]
         }
       ],
