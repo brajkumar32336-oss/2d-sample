@@ -2005,6 +2005,19 @@
         ctx.font = '600 9.5px monospace';
         ctx.fillStyle = statusColor;
         ctx.fillText(s.alive ? `${Math.ceil(s.hp)}/${s.maxHp}` : 'OFFLINE', s.x, s.y + 57);
+
+        if (s.alive) {
+          const guarded = this.defenses.some((d) => Math.hypot(d.x - s.x, d.y - s.y) <= 270);
+          if (!guarded && Math.sin(this.time * 6) > 0) {
+            ctx.font = '700 8.5px monospace';
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText('EXPOSED', s.x, s.y - 38);
+          } else if (guarded) {
+            ctx.font = '700 8px monospace';
+            ctx.fillStyle = '#34d399';
+            ctx.fillText('GUARDED', s.x, s.y - 38);
+          }
+        }
         ctx.restore();
       }
     }
