@@ -53,11 +53,35 @@
       // Active entities
       this.defenses = [];
       this.threats = [];
+      this.obstacles = [];
       this.projectiles = [];
       this.particles = [];
       this.rings = [];
       this.floaters = [];
       this.beams = [];
+
+      // Spawn static hazard obstacles on key network lanes to threaten nearby servers
+      const obsLabels = ['BAD RELAY', 'TROJAN NODE', 'FAULT BLOCK'];
+      const pathStep = Math.max(1, Math.floor(this.sampledPaths.length / 2));
+      for (let i = 0; i < Math.min(3, this.sampledPaths.length); i++) {
+        const p = this.sampledPaths[(i * pathStep) % this.sampledPaths.length];
+        const pt = samplePointAtDistance(p.sampled, p.sampled.totalLength * (0.48 + (i % 2) * 0.14));
+        const srv = this.servers.find((s) => s.id === p.serverId) || this.servers[0];
+        this.obstacles.push({
+          id: i + 1,
+          label: obsLabels[i % obsLabels.length],
+          x: pt.x,
+          y: pt.y,
+          radius: 17,
+          hp: 95,
+          maxHp: 95,
+          drainPerSec: 1.4,
+          targetServerId: srv ? srv.id : null,
+          hitFlash: 0,
+          reward: 30,
+          score: 100
+        });
+      }
       this.ambientDots = [];
 
       // Controllable Cyber Defender avatar (WASD / Arrow keys)
@@ -159,11 +183,35 @@
 
       this.defenses = [];
       this.threats = [];
+      this.obstacles = [];
       this.projectiles = [];
       this.particles = [];
       this.rings = [];
       this.floaters = [];
       this.beams = [];
+
+      // Spawn static hazard obstacles on key network lanes to threaten nearby servers
+      const obsLabels = ['BAD RELAY', 'TROJAN NODE', 'FAULT BLOCK'];
+      const pathStep = Math.max(1, Math.floor(this.sampledPaths.length / 2));
+      for (let i = 0; i < Math.min(3, this.sampledPaths.length); i++) {
+        const p = this.sampledPaths[(i * pathStep) % this.sampledPaths.length];
+        const pt = samplePointAtDistance(p.sampled, p.sampled.totalLength * (0.48 + (i % 2) * 0.14));
+        const srv = this.servers.find((s) => s.id === p.serverId) || this.servers[0];
+        this.obstacles.push({
+          id: i + 1,
+          label: obsLabels[i % obsLabels.length],
+          x: pt.x,
+          y: pt.y,
+          radius: 17,
+          hp: 95,
+          maxHp: 95,
+          drainPerSec: 1.4,
+          targetServerId: srv ? srv.id : null,
+          hitFlash: 0,
+          reward: 30,
+          score: 100
+        });
+      }
 
       this.selectedBuild = null;
       this.selectedAbility = null;
@@ -182,7 +230,12 @@
     startGame(mapIndex = this.mapIndex) {
       SFX.unlock();
       this.loadMap(mapIndex, false);
-      this.showBanner('PERIMETER READY', 'Deploy security resources, then press SPACE to start Wave 1', true, 4.2);
+      this.showBanner(
+        'CLEAR STATIC HAZARDS',
+        'Move Defender (WASD/Arrows) or deploy a Firewall (1) near red nodes before they drain servers!',
+        false,
+        5.5
+      );
       this.emitState();
     }
 
@@ -1105,6 +1158,17 @@
         }
       }
 
+      // Update static hazard obstacles (threaten nearest server while active)
+      for (const obs of this.obstacles) {
+        if (obs.hitFlash > 0) obs.hitFlash = Math.max(0, obs.hitFlash - dt);
+        if (!this.waveActive) continue;
+        const srv = this.servers.find((s) => s.id === obs.targetServerId && s.alive) || this.servers.find((s) => s.alive);
+        if (srv) {
+          srv.hp = Math.max(1, srv.hp - obs.drainPerSec * dt);
+          this.beams.push({ x1: obs.x, y1: obs.y, x2: srv.x, y2: srv.y, color: 'rgba(244, 63, 94, 0.45)', width: 1.8 });
+        }
+      }
+
       // Update player defender avatar
       this.updatePlayer(dt);
 
@@ -1256,6 +1320,41 @@
           });
           SFX.shootFirewall();
         }
+      } else {
+        // Also let the Defender clear nearby static hazard obstacles
+        let obsTarget = null;
+        let obsDist = p.range;
+        for (const obs of this.obstacles) {
+          const d = Math.hypot(obs.x - p.x, obs.y - p.y);
+          if (d < obsDist) {
+            obsDist = d;
+            obsTarget = obs;
+          }
+        }
+        if (obsTarget) {
+          p.aimAngle = Math.atan2(obsTarget.y - p.y, obsTarget.x - p.x);
+          if (p.cooldown <= 0) {
+            const fireMult = this.overclockTimer > 0 ? ABILITIES.overclock.fireRateMult : 1;
+            p.cooldown = 1 / (p.fireRate * fireMult);
+            this.beams.push({ x1: p.x, y1: p.y, x2: obsTarget.x, y2: obsTarget.y, color: '#67e8f9', width: 2.5 });
+            obsTarget.hp -= p.damage;
+            obsTarget.hitFlash = 0.14;
+            this.spawnParticles(obsTarget.x, obsTarget.y, '#fb923c', 5, 80);
+            SFX.shootFirewall();
+            if (obsTarget.hp <= 0) {
+              this.credits += obsTarget.reward;
+              this.totalEarned += obsTarget.reward;
+              this.score += obsTarget.score;
+              this.kills += 1;
+              this.rings.push({ x: obsTarget.x, y: obsTarget.y, r: 8, maxR: 64, color: '#fb923c', alpha: 0.9, speed: 190 });
+              this.spawnParticles(obsTarget.x, obsTarget.y, '#fb923c', 20, 150);
+              this.addFloater(obsTarget.x, obsTarget.y - 18, `CLEARED +${obsTarget.reward} CR`, '#34d399', 1.2);
+              SFX.threatKill(true);
+              this.obstacles = this.obstacles.filter((o) => o.id !== obsTarget.id);
+              this.emitState();
+            }
+          }
+        }
       }
     }
 
@@ -1398,6 +1497,7 @@
       this.drawServers(ctx);
       this.drawDefenses(ctx);
       this.drawBeams(ctx);
+      this.drawObstacles(ctx);
       this.drawThreats(ctx);
       this.drawPlayer(ctx);
       this.drawProjectiles(ctx);
@@ -1956,6 +2056,54 @@
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    drawObstacles(ctx) {
+      for (const obs of this.obstacles) {
+        ctx.save();
+        const pulse = 1 + Math.sin(this.time * 5.2 + obs.id) * 0.08;
+
+        // Hazard radial aura
+        const grad = ctx.createRadialGradient(obs.x, obs.y, 4, obs.x, obs.y, 38 * pulse);
+        grad.addColorStop(0, 'rgba(244, 63, 94, 0.34)');
+        grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, 38 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Warning octagon block
+        ctx.fillStyle = obs.hitFlash > 0 ? '#ffffff' : 'rgba(69, 10, 28, 0.92)';
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = '#f43f5e';
+        ctx.shadowBlur = 12;
+        this.drawHex(ctx, obs.x, obs.y, obs.radius * pulse);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Hazard exclamation mark
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '700 15px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', obs.x, obs.y + 5);
+
+        // HP bar
+        const bw = 36;
+        const bh = 4;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+        ctx.fillRect(obs.x - bw * 0.5, obs.y - obs.radius - 13, bw, bh);
+        const ratio = Math.max(0, obs.hp / obs.maxHp);
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(obs.x - bw * 0.5, obs.y - obs.radius - 13, bw * ratio, bh);
+
+        // Label
+        ctx.font = '700 9px monospace';
+        ctx.fillStyle = '#fda4af';
+        ctx.fillText(obs.label, obs.x, obs.y + obs.radius + 14);
+        ctx.restore();
+      }
     }
 
     drawThreats(ctx) {
