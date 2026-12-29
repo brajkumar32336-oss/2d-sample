@@ -177,6 +177,7 @@
       this.waveActive = false;
       this.endless = false;
       this.betweenWaveTimer = 0;
+      this.timeRemaining = this.map.id === 'lvl01' ? 150 : this.map.id === 'edge01' ? 225 : 300;
       this.spawnQueue = [];
       this.kills = 0;
       this.totalEarned = this.credits;
@@ -870,6 +871,19 @@
     }
 
     updateSimulation(dt) {
+      // Countdown mission timer (disabled in Endless Mode)
+      if (!this.endless && this.timeRemaining > 0) {
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+        if (this.timeRemaining <= 0) {
+          this.mode = 'gameover';
+          this.paused = false;
+          SFX.serverDown();
+          this.showBanner('TIME EXPIRED!', 'Mission clock ran out before all threats were cleared.', false, 4);
+          this.emitState();
+          return;
+        }
+      }
+
       // Regenerate emergency energy
       this.energy = Math.min(this.maxEnergy, this.energy + dt * 3.8);
 
@@ -2454,6 +2468,7 @@
         totalServers: this.servers.length,
         waveNum: this.waveNum,
         maxWaves: this.map.maxWaves || MAX_STANDARD_WAVES,
+        timeRemaining: Math.ceil(this.timeRemaining || 0),
         endless: this.endless,
         waveActive: this.waveActive,
         betweenWaveTimer: Math.ceil(this.betweenWaveTimer),

@@ -14,6 +14,7 @@
   const hudSlots = document.getElementById('hudSlots');
   const hudIntegrity = document.getElementById('hudIntegrity');
   const hudWave = document.getElementById('hudWave');
+  const hudTimer = document.getElementById('hudTimer');
   const hudScore = document.getElementById('hudScore');
 
   const btnWaveSend = document.getElementById('btnWaveSend');
@@ -225,6 +226,13 @@
       hudWave.textContent = state.endless
         ? `${state.waveNum} ∞`
         : `${Math.max(1, state.waveNum)} / ${state.maxWaves}`;
+      if (hudTimer) {
+        const secs = Math.max(0, state.timeRemaining || 0);
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        hudTimer.textContent = state.endless ? '∞' : `${mm}:${ss}`;
+        hudTimer.className = 'stat-value ' + (!state.endless && secs <= 15 ? 'accent-red' : !state.endless && secs <= 45 ? 'accent-amber' : 'accent-cyan');
+      }
       hudScore.textContent = state.score.toLocaleString();
 
       if (state.waveActive) {
