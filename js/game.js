@@ -60,6 +60,23 @@
       this.beams = [];
       this.ambientDots = [];
 
+      // Controllable Cyber Defender avatar (WASD / Arrow keys)
+      this.keys = {};
+      this.player = {
+        x: WORLD_W * 0.5,
+        y: WORLD_H * 0.49,
+        vx: 0,
+        vy: 0,
+        speed: 285,
+        angle: 0,
+        aimAngle: 0,
+        range: 165,
+        damage: 18,
+        fireRate: 2.3,
+        cooldown: 0,
+        trail: []
+      };
+
       // Interaction state
       this.selectedBuild = null; // defense type id
       this.selectedAbility = null; // 'emp' when targeting
@@ -271,6 +288,20 @@
       });
 
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') {
+          e.preventDefault();
+        }
+        this.keys[k] = true;
+      });
+      window.addEventListener('keyup', (e) => {
+        this.keys[e.key.toLowerCase()] = false;
+      });
+      window.addEventListener('blur', () => {
+        this.keys = {};
+      });
     }
 
     findNearestPad(x, y, maxDist) {
@@ -1023,6 +1054,9 @@
         }
       }
 
+      // Update player defender avatar
+      this.updatePlayer(dt);
+
       // Move projectiles
       for (let i = this.projectiles.length - 1; i >= 0; i--) {
         const p = this.projectiles[i];
@@ -1098,6 +1132,179 @@
       return best;
     }
 
+    updatePlayer(dt) {
+      const p = this.player;
+      let mx = 0;
+      let my = 0;
+      if (this.keys['w'] || this.keys['arrowup']) my -= 1;
+      if (this.keys['s'] || this.keys['arrowdown']) my += 1;
+      if (this.keys['a'] || this.keys['arrowleft']) mx -= 1;
+      if (this.keys['d'] || this.keys['arrowright']) mx += 1;
+
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        mx /= len;
+        my /= len;
+        p.x += mx * p.speed * dt;
+        p.y += my * p.speed * dt;
+        p.angle = Math.atan2(my, mx);
+
+        // Keep inside playable server room floor
+        p.x = Math.max(76, Math.min(WORLD_W - 76, p.x));
+        p.y = Math.max(92, Math.min(WORLD_H - 112, p.y));
+
+        p.trail.push({ x: p.x, y: p.y, life: 0.28 });
+        if (p.trail.length > 10) p.trail.shift();
+      }
+
+      // Fade motion trail
+      for (let i = p.trail.length - 1; i >= 0; i--) {
+        p.trail[i].life -= dt;
+        if (p.trail[i].life <= 0) p.trail.splice(i, 1);
+      }
+
+      // Reveal nearby cloaked Zero-Day exploits within scanner aura
+      for (const t of this.threats) {
+        if (t.stealth && Math.hypot(t.x - p.x, t.y - p.y) <= p.range * 0.9) {
+          if (!t.revealed) {
+            this.addFloater(t.x, t.y - 16, 'DETECTED!', '#38bdf8', 0.8);
+          }
+          t.revealed = true;
+          t.revealTimer = Math.max(t.revealTimer, 1.0);
+        }
+      }
+
+      // Auto-target nearest threat in range and fire Defense Pulse Bolts
+      p.cooldown -= dt;
+      let target = null;
+      let bestDist = p.range;
+      for (const t of this.threats) {
+        if (t.stealth && !t.revealed) continue;
+        const d = Math.hypot(t.x - p.x, t.y - p.y);
+        if (d < bestDist) {
+          bestDist = d;
+          target = t;
+        }
+      }
+
+      if (target) {
+        p.aimAngle = Math.atan2(target.y - p.y, target.x - p.x);
+        if (p.cooldown <= 0) {
+          const fireMult = this.overclockTimer > 0 ? ABILITIES.overclock.fireRateMult : 1;
+          p.cooldown = 1 / (p.fireRate * fireMult);
+          this.projectiles.push({
+            x: p.x + Math.cos(p.aimAngle) * 18,
+            y: p.y + Math.sin(p.aimAngle) * 18,
+            target,
+            speed: 560,
+            damage: p.damage,
+            color: '#67e8f9',
+            sourceDef: null,
+            isIds: false,
+            markBonus: 0
+          });
+          SFX.shootFirewall();
+        }
+      }
+    }
+
+    drawPlayer(ctx) {
+      const p = this.player;
+      ctx.save();
+
+      // Soft motion trail
+      for (const tr of p.trail) {
+        const a = Math.max(0, tr.life / 0.28);
+        ctx.fillStyle = `rgba(34, 211, 238, ${a * 0.28})`;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 12 * a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Radial floor glow under the Cyber Defender
+      const glow = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 46);
+      glow.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+      glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle range halo
+      ctx.save();
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.14)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([6, 10]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.range, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Rotating hexagonal energy shield
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(this.time * 1.4);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+      ctx.lineWidth = 1.8;
+      this.drawHex(ctx, 0, 0, 22);
+      ctx.stroke();
+      ctx.restore();
+
+      // Character chassis oriented toward aim target
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.aimAngle);
+
+      // Shoulder stabilizer fins
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-6, -15);
+      ctx.lineTo(8, -11);
+      ctx.lineTo(6, -5);
+      ctx.lineTo(-12, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-6, 15);
+      ctx.lineTo(8, 11);
+      ctx.lineTo(6, 5);
+      ctx.lineTo(-12, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Armored torso/helmet core
+      ctx.fillStyle = '#0e7490';
+      ctx.shadowColor = '#22d3ee';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Glowing cyber visor
+      ctx.fillStyle = '#ecfeff';
+      this.roundRect(ctx, 2, -6, 7, 12, 3);
+      ctx.fill();
+
+      // Pulse cannon barrel
+      ctx.fillStyle = '#67e8f9';
+      ctx.fillRect(10, -2.5, 9, 5);
+      ctx.restore();
+
+      // Compact role tag underneath
+      ctx.font = '700 9px monospace';
+      ctx.fillStyle = '#67e8f9';
+      ctx.textAlign = 'center';
+      ctx.fillText('DEFENDER', p.x, p.y + 34);
+
+      ctx.restore();
+    }
+
     // ---------- RENDERING ----------
     render() {
       const ctx = this.ctx;
@@ -1141,6 +1348,7 @@
       this.drawDefenses(ctx);
       this.drawBeams(ctx);
       this.drawThreats(ctx);
+      this.drawPlayer(ctx);
       this.drawProjectiles(ctx);
       this.drawRings(ctx);
       this.drawParticles(ctx);
