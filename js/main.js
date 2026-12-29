@@ -319,7 +319,7 @@
       btnEndless.classList.toggle('hidden', !won);
       endStats.innerHTML = `
         <div class="end-stat"><span>FINAL SCORE</span><strong>${state.score.toLocaleString()}</strong></div>
-        <div class="end-stat"><span>WAVE REACHED</span><strong>${state.waveNum}</strong></div>
+        <div class="end-stat"><span>SECURITY RANK</span><strong style="color:#fbbf24">${state.rating || 'B'}</strong></div>
         <div class="end-stat"><span>THREATS BLOCKED</span><strong>${state.kills}</strong></div>
         <div class="end-stat"><span>SERVERS ONLINE</span><strong>${state.aliveServers} / ${state.totalServers}</strong></div>
       `;

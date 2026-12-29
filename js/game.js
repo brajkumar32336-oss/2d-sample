@@ -914,6 +914,12 @@
 
           const targetWaves = this.map.maxWaves || MAX_STANDARD_WAVES;
           if (!this.endless && this.waveNum >= targetWaves) {
+            const aliveCount = this.servers.filter((s) => s.alive).length;
+            const unusedSlots = Math.max(0, this.maxSlots - this.defenses.length);
+            const serverBonus = aliveCount * 150;
+            const resourceBonus = Math.floor(this.credits) * 2 + unusedSlots * 80;
+            const levelBonus = (this.mapIndex + 1) * 500;
+            this.score += serverBonus + resourceBonus + levelBonus;
             this.mode = 'victory';
             this.emitState();
             return;
@@ -2420,6 +2426,17 @@
       return max > 0 ? Math.round((cur / max) * 100) : 0;
     }
 
+    computeRating() {
+      const aliveRatio = this.servers.length > 0 ? this.servers.filter((s) => s.alive).length / this.servers.length : 0;
+      const integrity = this.getAverageIntegrity();
+      const efficiency = aliveRatio * 50 + (integrity / 100) * 35 + Math.min(15, Math.floor(this.credits / 18));
+      if (efficiency >= 92) return 'S+';
+      if (efficiency >= 82) return 'S';
+      if (efficiency >= 68) return 'A';
+      if (efficiency >= 50) return 'B';
+      return 'C';
+    }
+
     emitState() {
       this.onStateChange({
         mode: this.mode,
@@ -2441,6 +2458,7 @@
         waveActive: this.waveActive,
         betweenWaveTimer: Math.ceil(this.betweenWaveTimer),
         score: this.score,
+        rating: this.computeRating(),
         energy: Math.floor(this.energy),
         maxEnergy: this.maxEnergy,
         abilityCooldowns: { ...this.abilityCooldowns },
