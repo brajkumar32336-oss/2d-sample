@@ -912,7 +912,8 @@
           this.score += 120 + this.waveNum * 45;
           SFX.waveClear();
 
-          if (!this.endless && this.waveNum >= MAX_STANDARD_WAVES) {
+          const targetWaves = this.map.maxWaves || MAX_STANDARD_WAVES;
+          if (!this.endless && this.waveNum >= targetWaves) {
             this.mode = 'victory';
             this.emitState();
             return;
@@ -2420,7 +2421,7 @@
         aliveServers: this.servers.filter((s) => s.alive).length,
         totalServers: this.servers.length,
         waveNum: this.waveNum,
-        maxWaves: MAX_STANDARD_WAVES,
+        maxWaves: this.map.maxWaves || MAX_STANDARD_WAVES,
         endless: this.endless,
         waveActive: this.waveActive,
         betweenWaveTimer: Math.ceil(this.betweenWaveTimer),

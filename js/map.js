@@ -17,6 +17,7 @@
       desc: 'Simple two-step layout with basic obstacles. Learn to clear hazards, move the Defender, and place Firewalls.',
       startingCredits: 220,
       maxSlots: 8,
+      maxWaves: 3,
       gates: [
         { id: 'A', label: 'STEP-1A', x: 96, y: 245 },
         { id: 'B', label: 'STEP-1B', x: 96, y: 445 }
