@@ -331,6 +331,15 @@
   document.getElementById('btnStartGame').addEventListener('click', () => game.startGame(chosenMapIndex));
   document.getElementById('btnHowTo').addEventListener('click', () => intelScreen.classList.remove('hidden'));
   document.getElementById('btnCloseIntel').addEventListener('click', () => intelScreen.classList.add('hidden'));
+  const exitScreen = document.getElementById('exitScreen');
+  document.getElementById('btnExitGame').addEventListener('click', () => {
+    titleScreen.classList.add('hidden');
+    exitScreen.classList.remove('hidden');
+  });
+  document.getElementById('btnReturnMenu').addEventListener('click', () => {
+    exitScreen.classList.add('hidden');
+    titleScreen.classList.remove('hidden');
+  });
 
   btnWaveSend.addEventListener('click', () => game.startNextWave(true));
   btnSpeed.addEventListener('click', () => game.toggleSpeed());

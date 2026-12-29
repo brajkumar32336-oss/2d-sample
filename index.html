@@ -154,9 +154,22 @@
           </div>
         </div>
 
+        <div class="modal-actions menu-btn-row">
+          <button id="btnStartGame" class="primary-btn">START GAME</button>
+          <button id="btnHowTo" class="secondary-btn">INSTRUCTIONS</button>
+          <button id="btnExitGame" class="exit-btn">EXIT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exit Standby Overlay -->
+    <section id="exitScreen" class="overlay hidden">
+      <div class="modal-card">
+        <div class="title-badge danger">DISCONNECTED</div>
+        <h2 class="modal-title">SESSION TERMINATED</h2>
+        <p class="game-subtitle">Thank you for defending the cluster. You may close this browser tab or return to the main menu.</p>
         <div class="modal-actions">
-          <button id="btnStartGame" class="primary-btn">DEPLOY DEFENSES</button>
-          <button id="btnHowTo" class="secondary-btn">THREAT INTEL</button>
+          <button id="btnReturnMenu" class="primary-btn">RETURN TO MENU</button>
         </div>
       </div>
     </section>
