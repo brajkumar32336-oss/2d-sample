@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Server Defender — 2D Cybersecurity Defense</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Server Defender Game Board"></canvas>
+
+    <!-- Subtle decorative scanline vignette -->
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <!-- Top Tactical Telemetry Bar -->
+    <header id="hudTop" class="hud-panel hidden">
+      <div class="hud-group brand-group">
+        <div class="brand-dot"></div>
+        <div class="brand-meta">
+          <span class="brand-title">SERVER DEFENDER</span>
+          <span id="hudMapName" class="brand-sub">EDGE-01 · DMZ</span>
+        </div>
+      </div>
+
+      <div class="hud-group stats-group">
+        <div class="stat-pill" title="Security Credits — Earned by neutralizing threats and clearing waves">
+          <span class="stat-label">BUDGET</span>
+          <span id="hudCredits" class="stat-value accent-cyan">240 CR</span>
+        </div>
+        <div class="stat-pill" title="Limited Deployment Slots (Hardware Capacity)">
+          <span class="stat-label">SLOTS</span>
+          <span id="hudSlots" class="stat-value accent-amber">0 / 10</span>
+        </div>
+        <div class="stat-pill" title="Average Core Server Integrity">
+          <span class="stat-label">INTEGRITY</span>
+          <span id="hudIntegrity" class="stat-value accent-green">100%</span>
+        </div>
+        <div class="stat-pill" title="Active Wave Progress">
+          <span class="stat-label">WAVE</span>
+          <span id="hudWave" class="stat-value">1 / 10</span>
+        </div>
+        <div class="stat-pill" title="Defense Score">
+          <span class="stat-label">SCORE</span>
+          <span id="hudScore" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group controls-group">
+        <button id="btnWaveSend" class="hud-btn btn-accent" title="Deploy Next Wave Early for Bonus Credits (Space)">
+          <span class="btn-key">SPACE</span>
+          <span id="btnWaveLabel">START WAVE</span>
+        </button>
+        <button id="btnSpeed" class="hud-btn" title="Toggle Game Speed (F)">
+          <span id="speedLabel">1×</span>
+        </button>
+        <button id="btnMute" class="hud-btn" title="Toggle Sound (M)">
+          <span id="muteLabel">SFX ON</span>
+        </button>
+        <button id="btnPause" class="hud-btn" title="Pause Game (P / Esc)">
+          <span>PAUSE</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Wave Incoming Intel Toast -->
+    <div id="waveBanner" class="wave-banner hidden" role="status">
+      <div id="waveBannerTitle" class="wave-banner-title">WAVE 1 INCOMING</div>
+      <div id="waveBannerSub" class="wave-banner-sub">DDoS Packet burst detected on Ingress A</div>
+    </div>
+
+    <!-- Contextual Defense Inspector (top-right, shown when a placed defense is clicked) -->
+    <aside id="inspectorPanel" class="hud-panel inspector hidden">
+      <div class="inspector-header">
+        <div>
+          <div id="inspName" class="insp-name">FIREWALL</div>
+          <div id="inspLevel" class="insp-level">LEVEL 1 / 3</div>
+        </div>
+        <button id="inspClose" class="icon-btn" title="Close (Esc)">×</button>
+      </div>
+      <div id="inspStats" class="insp-stats"></div>
+      <div id="inspDesc" class="insp-desc"></div>
+      <div class="insp-actions">
+        <button id="btnUpgrade" class="hud-btn btn-accent full">
+          <span class="btn-key">U</span>
+          <span id="btnUpgradeLabel">UPGRADE · 60 CR</span>
+        </button>
+        <button id="btnSell" class="hud-btn btn-danger full">
+          <span class="btn-key">X</span>
+          <span id="btnSellLabel">DECOMMISSION · +35 CR</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Bottom Resource & Active Ability Dock -->
+    <footer id="hudBottom" class="hud-panel hidden">
+      <div class="dock-section">
+        <div class="dock-label">SECURITY RESOURCES</div>
+        <div id="defensePalette" class="palette-row"></div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-section">
+        <div class="dock-label-row">
+          <span class="dock-label">INCIDENT RESPONSE</span>
+          <span class="energy-wrap" title="Emergency Power (regenerates over time and on kills)">
+            <span id="energyText">100%</span>
+            <span class="energy-bar"><span id="energyFill" style="width:100%"></span></span>
+          </span>
+        </div>
+        <div id="abilityPalette" class="palette-row"></div>
+      </div>
+    </footer>
+
+    <!-- Active Targeting Hint Pill -->
+    <div id="targetingHint" class="targeting-hint hidden">
+      <span id="targetingHintText">Select a deployment pad · Right-click or Esc to cancel</span>
+    </div>
+
+    <!-- Title / Map Selection Overlay -->
+    <section id="titleScreen" class="overlay">
+      <div class="modal-card modal-wide">
+        <div class="title-badge">SECOPS DEFENSE SIMULATION</div>
+        <h1 class="game-title">SERVER <span class="title-accent">DEFENDER</span></h1>
+        <p class="game-subtitle">
+          Protect your critical server cluster from escalating cyber threats using limited budget, deployment slots, and incident-response abilities.
+        </p>
+
+        <div class="section-heading">SELECT NETWORK TOPOLOGY</div>
+        <div id="mapSelector" class="map-grid"></div>
+
+        <div class="briefing-grid">
+          <div class="briefing-item">
+            <span class="brief-icon icon-threat">!</span>
+            <div>
+              <strong>Incoming Threats</strong>
+              <span>DDoS Swarms, Phishing Worms, Ransomware, Stealth Zero-Days &amp; Botnet Carriers.</span>
+            </div>
+          </div>
+          <div class="briefing-item">
+            <span class="brief-icon icon-def">+</span>
+            <div>
+              <strong>Limited Resources</strong>
+              <span>Balance Credits &amp; RAM Slots. Place IDS Scanners to reveal stealth exploits &amp; amplify DPS.</span>
+            </div>
+          </div>
+          <div class="briefing-item">
+            <span class="brief-icon icon-ops">⚡</span>
+            <div>
+              <strong>Active Response</strong>
+              <span>Trigger EMP Scrub (<code>Q</code>), Emergency Patch (<code>E</code>), or Overclock (<code>R</code>).</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnStartGame" class="primary-btn">DEPLOY DEFENSES</button>
+          <button id="btnHowTo" class="secondary-btn">THREAT INTEL</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Threat Intel / Guide Overlay -->
+    <section id="intelScreen" class="overlay hidden">
+      <div class="modal-card modal-wide">
+        <div class="title-badge">TACTICAL FIELD MANUAL</div>
+        <h2 class="modal-title">THREATS &amp; COUNTERMEASURES</h2>
+
+        <div class="intel-columns">
+          <div>
+            <div class="section-heading">THREAT PROFILES</div>
+            <div id="intelThreats" class="intel-list"></div>
+          </div>
+          <div>
+            <div class="section-heading">CONTROLS &amp; SHORTCUTS</div>
+            <div class="shortcut-list">
+              <div><kbd>1</kbd>–<kbd>5</kbd><span>Select security resource to deploy</span></div>
+              <div><kbd>Q</kbd> / <kbd>E</kbd> / <kbd>R</kbd><span>EMP Scrub / Emergency Patch / Overclock</span></div>
+              <div><kbd>U</kbd> / <kbd>X</kbd><span>Upgrade / Decommission selected node</span></div>
+              <div><kbd>SPACE</kbd><span>Start wave early (grants early bonus CR)</span></div>
+              <div><kbd>F</kbd><span>Toggle 1× / 2× simulation speed</span></div>
+              <div><kbd>P</kbd> / <kbd>ESC</kbd><span>Cancel selection or pause game</span></div>
+              <div><kbd>M</kbd><span>Toggle synthesized audio</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnCloseIntel" class="primary-btn">BACK TO BRIEFING</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pauseScreen" class="overlay hidden">
+      <div class="modal-card">
+        <div class="title-badge">SIMULATION SUSPENDED</div>
+        <h2 class="modal-title">OPERATIONS PAUSED</h2>
+        <p class="game-subtitle">Take a moment to review lane coverage and remaining slot capacity.</p>
+        <div class="modal-actions vertical">
+          <button id="btnResume" class="primary-btn">RESUME DEFENSE</button>
+          <button id="btnRestartPause" class="secondary-btn">RESTART TOPOLOGY</button>
+          <button id="btnMainMenuPause" class="secondary-btn">CHANGE TOPOLOGY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over / Victory Overlay -->
+    <section id="endScreen" class="overlay hidden">
+      <div class="modal-card">
+        <div id="endBadge" class="title-badge">SYSTEM BREACH</div>
+        <h2 id="endTitle" class="modal-title">SERVERS COMPROMISED</h2>
+        <p id="endSubtitle" class="game-subtitle">All critical servers fell offline. Adjust firewall placement and IDS coverage.</p>
+
+        <div id="endStats" class="end-stats-grid"></div>
+
+        <div class="modal-actions">
+          <button id="btnEndless" class="primary-btn hidden">CONTINUE ENDLESS</button>
+          <button id="btnRetry" class="primary-btn">REDEPLOY</button>
+          <button id="btnEndMenu" class="secondary-btn">TOPOLOGIES</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
