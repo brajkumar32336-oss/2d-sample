@@ -128,7 +128,7 @@
         <div class="card-name">${d.shortName}</div>
         <div class="card-meta">
           <span>${d.cost} CR</span>
-          <span class="card-role">${d.role}</span>
+          <span class="card-role card-stock">0/${d.maxCount}</span>
         </div>
       `;
       btn.addEventListener('click', () => game.selectBuild(id));
@@ -250,9 +250,17 @@
       DEFENSE_ORDER.forEach((id) => {
         const btn = defenseButtons[id];
         const d = DEFENSE_TYPES[id];
-        const cant = state.credits < d.cost || state.slotsUsed >= state.maxSlots;
+        const used = (state.defenseCounts && state.defenseCounts[id]) || 0;
+        const maxC = d.maxCount || 99;
+        const atLimit = used >= maxC;
+        const cant = state.credits < d.cost || state.slotsUsed >= state.maxSlots || atLimit;
         btn.classList.toggle('selected', state.selectedBuild === id);
         btn.classList.toggle('cant-afford', cant);
+        const stockEl = btn.querySelector('.card-stock');
+        if (stockEl) {
+          stockEl.textContent = `${used}/${maxC}`;
+          stockEl.style.color = atLimit ? '#f43f5e' : '#94a3b8';
+        }
       });
 
       // Ability cards state

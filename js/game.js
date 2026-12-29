@@ -363,6 +363,12 @@
         this.addFloater(pad.x, pad.y - 24, 'SLOT LIMIT REACHED', '#fbbf24');
         return;
       }
+      const usedOfType = this.defenses.filter((d) => d.type === typeId).length;
+      if (defType.maxCount && usedOfType >= defType.maxCount) {
+        SFX.error();
+        this.addFloater(pad.x, pad.y - 24, `${defType.shortName} LIMIT REACHED`, '#fbbf24');
+        return;
+      }
       if (this.credits < defType.cost) {
         SFX.error();
         this.addFloater(pad.x, pad.y - 24, 'NEED MORE CR', '#f43f5e');
@@ -393,8 +399,13 @@
       this.addFloater(pad.x, pad.y - 22, `-${defType.cost} CR`, defType.color);
       SFX.deploy();
 
-      // Keep selected if player still has slots & credits, otherwise clear
-      if (this.defenses.length >= this.maxSlots || this.credits < defType.cost) {
+      // Keep selected if player still has slots, type stock & credits, otherwise clear
+      const nowUsedOfType = this.defenses.filter((d) => d.type === typeId).length;
+      if (
+        this.defenses.length >= this.maxSlots ||
+        this.credits < defType.cost ||
+        (defType.maxCount && nowUsedOfType >= defType.maxCount)
+      ) {
         this.selectedBuild = null;
       }
       this.selectedDefense = defense;
@@ -2104,6 +2115,10 @@
         credits: Math.floor(this.credits),
         slotsUsed: this.defenses.length,
         maxSlots: this.maxSlots,
+        defenseCounts: this.defenses.reduce((acc, d) => {
+          acc[d.type] = (acc[d.type] || 0) + 1;
+          return acc;
+        }, {}),
         integrity: this.getAverageIntegrity(),
         aliveServers: this.servers.filter((s) => s.alive).length,
         totalServers: this.servers.length,
