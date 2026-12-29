@@ -54,6 +54,7 @@
       this.defenses = [];
       this.threats = [];
       this.obstacles = [];
+      this.hazards = [];
       this.projectiles = [];
       this.particles = [];
       this.rings = [];
@@ -184,6 +185,7 @@
       this.defenses = [];
       this.threats = [];
       this.obstacles = [];
+      this.hazards = [];
       this.projectiles = [];
       this.particles = [];
       this.rings = [];
@@ -1202,6 +1204,39 @@
         }
       }
 
+      // Update moving dynamic hazards (patrolling Rogue Scanner Drones)
+      if (this.waveActive && this.hazards.length < Math.min(2, Math.max(1, Math.floor(this.waveNum / 2)))) {
+        const patrolX = this.hazards.length % 2 === 0 ? 480 : 820;
+        this.hazards.push({
+          id: Date.now() + Math.random(),
+          x: patrolX,
+          y: 120,
+          vy: 115 + this.waveNum * 8,
+          radius: 15,
+          hp: 65 + this.waveNum * 12,
+          maxHp: 65 + this.waveNum * 12,
+          hitFlash: 0,
+          reward: 40,
+          score: 120
+        });
+      }
+      for (const h of this.hazards) {
+        if (h.hitFlash > 0) h.hitFlash = Math.max(0, h.hitFlash - dt);
+        h.y += h.vy * dt;
+        if (h.y < 110) {
+          h.y = 110;
+          h.vy = Math.abs(h.vy);
+        } else if (h.y > WORLD_H - 125) {
+          h.y = WORLD_H - 125;
+          h.vy = -Math.abs(h.vy);
+        }
+        // Disrupt player Defender if too close
+        if (this.circlesCollide(h.x, h.y, h.radius + 14, this.player.x, this.player.y, 18)) {
+          this.energy = Math.max(0, this.energy - 14 * dt);
+          this.beams.push({ x1: h.x, y1: h.y, x2: this.player.x, y2: this.player.y, color: 'rgba(236, 72, 153, 0.7)', width: 2 });
+        }
+      }
+
       // Update player defender avatar
       this.updatePlayer(dt);
 
@@ -1531,6 +1566,7 @@
       this.drawDefenses(ctx);
       this.drawBeams(ctx);
       this.drawObstacles(ctx);
+      this.drawHazards(ctx);
       this.drawThreats(ctx);
       this.drawPlayer(ctx);
       this.drawProjectiles(ctx);
@@ -2135,6 +2171,46 @@
         ctx.font = '700 9px monospace';
         ctx.fillStyle = '#fda4af';
         ctx.fillText(obs.label, obs.x, obs.y + obs.radius + 14);
+        ctx.restore();
+      }
+    }
+
+    drawHazards(ctx) {
+      for (const h of this.hazards) {
+        ctx.save();
+        // Vertical patrol track hint
+        ctx.strokeStyle = 'rgba(236, 72, 153, 0.14)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 8]);
+        ctx.beginPath();
+        ctx.moveTo(h.x, 110);
+        ctx.lineTo(h.x, WORLD_H - 125);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Rotating disruption field
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(this.time * 3.2);
+        ctx.strokeStyle = 'rgba(236, 72, 153, 0.65)';
+        ctx.lineWidth = 2;
+        this.drawHex(ctx, 0, 0, h.radius + 5);
+        ctx.stroke();
+        ctx.restore();
+
+        // Drone core
+        ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : '#ec4899';
+        ctx.shadowColor = '#ec4899';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.radius * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.font = '700 8.5px monospace';
+        ctx.fillStyle = '#f9a8d4';
+        ctx.textAlign = 'center';
+        ctx.fillText('DRONE', h.x, h.y + h.radius + 15);
         ctx.restore();
       }
     }
