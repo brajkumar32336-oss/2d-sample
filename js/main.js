@@ -12,6 +12,7 @@
   const hudMapName = document.getElementById('hudMapName');
   const hudCredits = document.getElementById('hudCredits');
   const hudSlots = document.getElementById('hudSlots');
+  const hudServers = document.getElementById('hudServers');
   const hudIntegrity = document.getElementById('hudIntegrity');
   const hudWave = document.getElementById('hudWave');
   const hudTimer = document.getElementById('hudTimer');
@@ -220,6 +221,10 @@
       hudSlots.textContent = `${state.slotsUsed} / ${state.maxSlots}`;
       hudSlots.className = 'stat-value ' + (state.slotsUsed >= state.maxSlots ? 'accent-red' : 'accent-amber');
 
+      if (hudServers) {
+        hudServers.textContent = `${state.aliveServers} / ${state.totalServers}`;
+        hudServers.className = 'stat-value ' + (state.aliveServers < state.totalServers ? 'accent-amber' : 'accent-green');
+      }
       hudIntegrity.textContent = `${state.integrity}%`;
       hudIntegrity.className = 'stat-value ' + (state.integrity < 40 ? 'accent-red' : state.integrity < 75 ? 'accent-amber' : 'accent-green');
 
